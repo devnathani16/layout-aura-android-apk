@@ -38,7 +38,9 @@ Because an SMS gateway app requires `SEND_SMS` and `READ_PHONE_STATE` permission
 
 ---
 
-## Build From Source
+## Build From Source (or Download Verified GitHub Release)
+
+Every commit to `main` is automatically compiled by **GitHub Actions** ([`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml)) and published to **[GitHub Releases](https://github.com/devnathani16/layout-aura-android-apk/releases)** along with `SHA256SUMS.txt`, so you can verify the APK was built directly from this exact source code.
 
 1. Open this folder in **Android Studio** (or use Gradle 8.9 + JDK 17 + Android SDK 34):
    ```bash
