@@ -136,7 +136,15 @@ object ApiClient {
             .post(json.toString().toRequestBody(JSON_MEDIA))
             .build()
         client.newCall(req).execute().use { res ->
-            return JSONObject(res.body?.string() ?: "{}")
+            val raw = res.body?.string() ?: "{}"
+            return try {
+                JSONObject(raw)
+            } catch (_: Exception) {
+                JSONObject().apply {
+                    put("ok", false)
+                    put("error", "HTTP ${res.code}: ${raw.take(120)}")
+                }
+            }
         }
     }
 }

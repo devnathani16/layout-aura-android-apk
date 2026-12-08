@@ -35,6 +35,8 @@ class GatewayService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     @Volatile
     private var activeCall: Call? = null
+    @Volatile
+    private var lastError: String? = null
 
     private val sseClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -58,6 +60,7 @@ class GatewayService : Service() {
             }
             return START_STICKY
         }
+        lastError = null
         startForeground(101, buildNotification("Connecting to layoutaura.com..."))
 
         val pm = getSystemService(PowerManager::class.java)
@@ -90,7 +93,8 @@ class GatewayService : Service() {
                 updateNotification("Connected • Instant Push Ready")
                 broadcastStatus("Connected (ntfy Push)", sentCount)
             } catch (e: Exception) {
-                broadcastStatus("Error: ${e.message}", sentCount)
+                lastError = "Error: ${e.message ?: e.javaClass.simpleName}"
+                broadcastStatus(lastError!!, sentCount)
                 running.set(false)
                 stopSelf()
                 return@execute
@@ -204,7 +208,7 @@ class GatewayService : Service() {
                 if (token != null) ApiClient.disconnectDevice(token)
             }
         }
-        broadcastStatus("Disconnected", sentCount)
+        broadcastStatus(lastError ?: "Disconnected", sentCount)
     }
 
     private fun broadcastStatus(status: String, count: Int) {
