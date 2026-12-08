@@ -316,7 +316,7 @@ class MainActivity : AppCompatActivity() {
                 if (!res.optBoolean("ok", false)) return@execute
                 val remoteCode = res.optInt("version_code", 0)
                 val remoteName = res.optString("version_name", "")
-                val downloadUrl = res.optString("download_url", "https://layoutaura.com/downloads/layoutaura-sms.apk")
+                val downloadUrl = res.optString("download_url", "https://github.com/devnathani16/layout-aura-android-apk/releases/latest/download/layoutaura-sms.apk")
                 val notes = res.optString("release_notes", "A new version of LayoutAura SMS Gateway is available.")
                 if (remoteCode > BuildConfig.VERSION_CODE && !isFinishing) {
                     runOnUiThread {
