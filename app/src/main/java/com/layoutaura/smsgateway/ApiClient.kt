@@ -55,12 +55,33 @@ object ApiClient {
         return post("/device/set-apps", body)
     }
 
-    fun connectDevice(deviceToken: String, sims: JSONArray): JSONObject {
+    fun connectDevice(deviceToken: String, sims: JSONArray, fcmToken: String? = null): JSONObject {
         val body = JSONObject().apply {
             put("device_token", deviceToken)
             put("sims", sims)
+            if (!fcmToken.isNullOrBlank()) {
+                put("fcm_token", fcmToken)
+            }
         }
         return post("/device/connect", body)
+    }
+
+    fun updateFcmToken(deviceToken: String, fcmToken: String): JSONObject {
+        val body = JSONObject().apply {
+            put("device_token", deviceToken)
+            put("fcm_token", fcmToken)
+        }
+        return post("/device/fcm-token", body)
+    }
+
+    fun fetchLatestApk(): JSONObject {
+        val req = Request.Builder()
+            .url("$BASE_URL/app/latest-apk")
+            .get()
+            .build()
+        client.newCall(req).execute().use { res ->
+            return JSONObject(res.body?.string() ?: "{}")
+        }
     }
 
     fun heartbeat(deviceToken: String): JSONObject {

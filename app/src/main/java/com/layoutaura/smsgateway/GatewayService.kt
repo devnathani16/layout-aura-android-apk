@@ -23,6 +23,7 @@ class GatewayService : Service() {
     companion object {
         const val CHANNEL_ID = "layoutaura_sms_gateway"
         const val ACTION_STATUS = "com.layoutaura.smsgateway.STATUS"
+        const val ACTION_WAKE_POLL = "com.layoutaura.smsgateway.WAKE_POLL"
         const val EXTRA_STATUS = "status"
         const val EXTRA_SENT_COUNT = "sent_count"
     }
@@ -48,7 +49,15 @@ class GatewayService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (running.getAndSet(true)) return START_STICKY
+        if (running.getAndSet(true)) {
+            if (intent?.action == ACTION_WAKE_POLL) {
+                val tok = LocalVault(this).get("device_token")
+                if (tok != null) {
+                    executor.execute { drainPendingTasks(tok) }
+                }
+            }
+            return START_STICKY
+        }
         startForeground(101, buildNotification("Connecting to layoutaura.com..."))
 
         val pm = getSystemService(PowerManager::class.java)
@@ -69,7 +78,8 @@ class GatewayService : Service() {
             val ntfyTopic: String
             try {
                 val sims = SmsSender.getActiveSims(applicationContext)
-                val res = ApiClient.connectDevice(deviceToken, sims)
+                val fcmToken = vault.get("fcm_token")
+                val res = ApiClient.connectDevice(deviceToken, sims, fcmToken)
                 if (!res.optBoolean("ok", false)) {
                     throw IllegalStateException(res.optString("error", "Connection failed"))
                 }

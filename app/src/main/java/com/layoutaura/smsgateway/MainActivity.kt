@@ -17,9 +17,11 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import com.google.firebase.messaging.FirebaseMessaging
 import org.json.JSONArray
 import java.util.concurrent.Executors
 
@@ -40,7 +42,7 @@ class MainActivity : AppCompatActivity() {
         override fun onReceive(context: Context?, intent: Intent?) {
             val status = intent?.getStringExtra(GatewayService.EXTRA_STATUS) ?: return
             val count = intent.getIntExtra(GatewayService.EXTRA_SENT_COUNT, 0)
-            statusText.text = "Status: $status\nSMS Sent (session): $count"
+            statusText.text = "Status: $status\nSMS Sent (session): $count\nVersion: v${BuildConfig.VERSION_NAME}"
         }
     }
 
@@ -68,6 +70,8 @@ class MainActivity : AppCompatActivity() {
         }
 
         handleDeepLink(intent)
+        initFcmToken()
+        checkForAppUpdate()
 
         findViewById<Button>(R.id.loginBtn).setOnClickListener {
             val email = emailInput.text.toString().trim()
@@ -242,6 +246,8 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleDeepLink(intent)
+        initFcmToken()
+        checkForAppUpdate()
     }
 
     private fun handleDeepLink(intent: Intent?) {
@@ -279,6 +285,54 @@ class MainActivity : AppCompatActivity() {
     private fun startGateway() {
         val intent = Intent(this, GatewayService::class.java)
         ContextCompat.startForegroundService(this, intent)
-        statusText.text = "Status: Connecting to layoutaura.com..."
+        statusText.text = "Status: Connecting to layoutaura.com...\nVersion: v${BuildConfig.VERSION_NAME}"
+    }
+
+    private fun initFcmToken() {
+        try {
+            FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
+                if (!token.isNullOrBlank()) {
+                    vault.put("fcm_token", token)
+                    val deviceToken = vault.get("device_token")
+                    if (!deviceToken.isNullOrBlank()) {
+                        executor.execute {
+                            try {
+                                ApiClient.updateFcmToken(deviceToken, token)
+                            } catch (_: Exception) {
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (_: Throwable) {
+            // Firebase not initialized yet (google-services.json not bundled)
+        }
+    }
+
+    private fun checkForAppUpdate() {
+        executor.execute {
+            try {
+                val res = ApiClient.fetchLatestApk()
+                if (!res.optBoolean("ok", false)) return@execute
+                val remoteCode = res.optInt("version_code", 0)
+                val remoteName = res.optString("version_name", "")
+                val downloadUrl = res.optString("download_url", "https://layoutaura.com/downloads/layoutaura-sms.apk")
+                val notes = res.optString("release_notes", "A new version of LayoutAura SMS Gateway is available.")
+                if (remoteCode > BuildConfig.VERSION_CODE && !isFinishing) {
+                    runOnUiThread {
+                        if (isFinishing) return@runOnUiThread
+                        AlertDialog.Builder(this)
+                            .setTitle("Update Available (v$remoteName)")
+                            .setMessage(notes)
+                            .setPositiveButton("Download Update") { _, _ ->
+                                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl)))
+                            }
+                            .setNegativeButton("Later", null)
+                            .show()
+                    }
+                }
+            } catch (_: Exception) {
+            }
+        }
     }
 }
