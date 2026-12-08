@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "47657087628",
+    "project_id": "layout-aura-110e0",
+    "storage_bucket": "layout-aura-110e0.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:47657087628:android:faf453fd946e57eaefc1a9",
+        "android_client_info": {
+          "package_name": "com.layoutaura.smsgateway"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCpn9-kZKsCFVajgNtpHvDg-mTNBsJS4Sg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
